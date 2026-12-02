@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Presupuesto / pedido: solo la primera línea del nombre (producto), sin descripción de venta -->
+    <template id="report_saleorder_document_no_description" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@name='td_product_name']/span[@t-field='line.name']" position="replace">
+            <span t-out="(line.name or '').split('\n')[0]">Bacon Burger</span>
+        </xpath>
+    </template>
+
+    <!-- Factura -->
+    <template id="report_invoice_document_no_description" inherit_id="account.report_invoice_document">
+        <xpath expr="//td[@name='account_invoice_line_name']/span[@t-field='line.name']" position="replace">
+            <span t-if="line.name" t-out="line.name.split('\n')[0]" dir="auto">Bacon Burger</span>
+        </xpath>
+    </template>
+
+    <!-- Albarán (hoja de entrega y backorders) -->
+    <template id="report_delivery_document_no_description" inherit_id="stock.report_delivery_document">
+        <xpath expr="//p[contains(@t-if, 'description_picking')]" position="replace"/>
+        <xpath expr="//p[contains(@t-if, 'bo_line.description_picking')]" position="replace"/>
+    </template>
+
+    <!-- Albarán: líneas agregadas (descripción en el detalle de líneas) -->
+    <template id="stock_report_delivery_aggregated_no_description" inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//p[@t-if=&quot;aggregated_lines[line]['description']&quot;]" position="replace"/>
+    </template>
+
+    <!-- Operaciones de albarán -->
+    <template id="report_picking_no_description" inherit_id="stock.report_picking">
+        <xpath expr="//span[contains(@t-if, 'description_picking')]" position="replace"/>
+    </template>
+</odoo>
