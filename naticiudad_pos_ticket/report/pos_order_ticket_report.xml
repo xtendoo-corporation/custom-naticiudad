@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="action_report_pos_order_ticket" model="ir.actions.report">
+        <field name="name">Ticket TPV 80mm (QZ Tray)</field>
+        <field name="model">pos.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">naticiudad_pos_ticket.report_pos_order_ticket</field>
+        <field name="report_file">naticiudad_pos_ticket.report_pos_order_ticket</field>
+        <field name="print_report_name">'Ticket_%s' % object.name.replace('/', '_')</field>
+        <field name="paperformat_id" ref="naticiudad_pos_ticket.paperformat_ticket_80mm" />
+        <field name="binding_model_id" ref="point_of_sale.model_pos_order" />
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_pos_order_ticket">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="company" t-value="o.company_id" />
+                <t t-set="currency" t-value="o.currency_id" />
+                <div class="article o_pos_ticket" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
+                    <style>
+                        .o_pos_ticket { font-family: 'Lucida Console', 'DejaVu Sans Mono', 'Liberation Mono', monospace; color: #000; font-size: 12px; line-height: 1.25; padding: 2mm; }
+                        .o_pos_ticket .center { text-align: center; }
+                        .o_pos_ticket .right { text-align: right; }
+                        .o_pos_ticket .small { font-size: 10px; }
+                        .o_pos_ticket .sep { border-top: 1px dashed #000; margin: 4px 0; }
+                        .o_pos_ticket table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+                        .o_pos_ticket th, .o_pos_ticket td { border: 0 !important; padding: 1px 0; vertical-align: top; font-size: 10px; }
+                        .o_pos_ticket .c-name { width: 62%; text-align: left; word-wrap: break-word; }
+                        .o_pos_ticket .c-qty { width: 12%; text-align: center; }
+                        .o_pos_ticket .c-total { width: 26%; text-align: right; }
+                        .o_pos_ticket .total { font-size: 14px; font-weight: bold; }
+                    </style>
+
+                    <div class="center">
+                        <div style="font-weight: bold; margin-top: 5px;"><span t-out="company.name" /></div>
+                        <div class="small">
+                            <div t-if="company.street"><span t-out="company.street" /></div>
+                            <div t-if="company.street2"><span t-out="company.street2" /></div>
+                            <div t-if="company.zip or company.city"><span t-out="company.zip" /> <span t-out="company.city" /></div>
+                            <div t-if="company.phone">Tlf <span t-out="company.phone" /></div>
+                            <div t-if="company.vat"><span t-out="company.vat" /></div>
+                        </div>
+                    </div>
+                    <div t-if="o.config_id.receipt_header" class="center small" style="white-space: pre-line;"><span t-out="o.config_id.receipt_header" /></div>
+
+                    <div class="sep" />
+                    <div class="small">
+                        <div><strong>FACTURA SIMPLIFICADA:</strong> <span t-out="o.account_move.name or o.name" /></div>
+                        <div><strong>FECHA:</strong> <span t-out="o.date_order" t-options='{"widget": "datetime", "format": "dd/MM/yyyy HH:mm"}' /></div>
+                        <t t-if="o.partner_id">
+                            <div><strong>CLIENTE:</strong> <span t-out="o.partner_id.name" /></div>
+                            <div t-if="o.partner_id.vat"><strong>NIF/CIF:</strong> <span t-out="o.partner_id.vat" /></div>
+                            <div t-if="o.partner_id.street or o.partner_id.city">
+                                <span t-out="o.partner_id.street" /><t t-if="o.partner_id.street and o.partner_id.city"> - </t><span t-out="o.partner_id.city" /><t t-if="o.partner_id.zip"> (<span t-out="o.partner_id.zip" />)</t>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="sep" />
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="c-name">Nombre</th>
+                                <th class="c-qty">UD</th>
+                                <th class="c-total" style="text-align: right;">TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="o.lines" t-as="line">
+                                <tr>
+                                    <td class="c-name"><span t-out="line.full_product_name or line.product_id.display_name" /></td>
+                                    <td class="c-qty"><span t-out="line.qty" t-options='{"widget": "float", "precision": 0}' /></td>
+                                    <td class="c-total"><span t-out="line.price_subtotal_incl" t-options='{"widget": "monetary", "display_currency": currency}' /></td>
+                                </tr>
+                                <tr t-if="line.discount">
+                                    <td colspan="3" class="small" style="padding-left: 3px;">Dto. <span t-out="line.discount" />%</td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <div class="sep" />
+
+                    <table class="total">
+                        <tr>
+                            <td class="right total">TOTAL</td>
+                            <td class="right total" style="width: 40%;"><span t-out="o.amount_total" t-options='{"widget": "monetary", "display_currency": currency}' /></td>
+                        </tr>
+                    </table>
+                    <div class="center small" style="margin: 4px 0;">
+                        <div t-foreach="o._get_ticket_payment_names()" t-as="payment_name" t-key="payment_name_index">
+                            Forma de pago: <span t-out="payment_name.lower()" />
+                        </div>
+                    </div>
+                    <div class="sep" />
+
+                    <table t-if="o._get_ticket_tax_lines()">
+                        <thead>
+                            <tr>
+                                <th class="right">Impuesto</th>
+                                <th class="right">Base</th>
+                                <th class="right">Cuota</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="o._get_ticket_tax_lines()" t-as="tax" t-key="tax_index">
+                                <td class="right"><span t-out="tax['name']" /></td>
+                                <td class="right"><span t-out="tax['base']" t-options='{"widget": "monetary", "display_currency": currency}' /></td>
+                                <td class="right"><span t-out="tax['amount']" t-options='{"widget": "monetary", "display_currency": currency}' /></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div t-if="o._get_ticket_tax_lines()" class="sep" />
+
+                    <div class="center small" style="margin-top: 5px;">
+                        <div t-if="o.config_id.receipt_footer" style="white-space: pre-line;"><span t-out="o.config_id.receipt_footer" /></div>
+                        <div>Gracias por su visita</div>
+                        <div class="sep" />
+                        <div t-if="o.user_id">Atendido por: <span t-out="o.user_id.name" /></div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
