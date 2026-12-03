@@ -61,3 +61,33 @@ class TestPosOrderTicket(TransactionCase):
         report = self.env.ref("naticiudad_pos_ticket.action_report_pos_order_ticket")
         self.assertEqual(report.report_type, "qweb-pdf")
         self.assertEqual(report.paperformat_id.page_width, 80)
+
+    def test_pos_bundle_ships_the_print_override(self):
+        """El TPV carga el desvío de impresión (sin él seguiría el recibo estándar)."""
+        bundle = self.env["ir.qweb"]._get_asset_bundle(
+            "point_of_sale.assets_prod", css=False, js=True
+        )
+        paths = [asset.url for asset in bundle.javascripts]
+        self.assertIn(
+            "/naticiudad_pos_ticket/static/src/js/pos_ticket_qztray.js", paths
+        )
+
+    def test_report_prints_directly_when_a_qz_tray_printer_is_assigned(self):
+        report = self.env.ref("naticiudad_pos_ticket.action_report_pos_order_ticket")
+        # Sin impresora asignada el TPV imprime el recibo estándar.
+        self.assertNotEqual(
+            self.env["ir.actions.report"].print_action_for_report_name(report.report_name)["action"],
+            "server",
+        )
+        printer = self.env["printing.printer"].create(
+            {"name": "Ticket QZ", "system_name": "Ticket QZ", "backend": "qztray"}
+        )
+        self.env["printing.report.xml.action"].create({
+            "report_id": report.id, "user_id": self.env.user.id,
+            "action": "server", "printer_id": printer.id,
+        })
+        action = self.env["ir.actions.report"].print_action_for_report_name(report.report_name)
+        self.assertEqual(action["action"], "server")
+        self.assertEqual(action["backend"], "qztray")
+        data = report.get_qz_tray_data([self.order.id], "pdf", report.report_name)
+        self.assertEqual(data[0]["format"], "pdf")

@@ -10,5 +10,10 @@
         "data/report_paperformat.xml",
         "report/pos_order_ticket_report.xml",
     ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "naticiudad_pos_ticket/static/src/js/pos_ticket_qztray.js",
+        ],
+    },
     "installable": True,
 }
